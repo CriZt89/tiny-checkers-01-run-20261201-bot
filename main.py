@@ -13,8 +13,6 @@ for s in range(32):
    t=r*4+f//2;g=F[s]+2*df;h=K[s]+2*dr;j=h*4+g//2 if 0<=g<8 and 0<=h<8 else -1;d.append((t,j))
   else:d.append((-1,-1))
  N.append(d)
-PB=tuple(6*K[s]+(10 if K[s]==0 else 0)+(3 if F[s] in(3,4)else 0)for s in range(32))
-KB=tuple(4 if 2<=F[s]<=5 and 2<=K[s]<=5 else 0 for s in range(32))
 def cap(b,sd,s,pa,o):
  c=0
  for t,j in N[s]:
@@ -36,84 +34,95 @@ def moves(b,sd):
     if t>=0 and not b[t] and(abs(p)>1 or(K[t]-K[s])*sd>0):o.append([s,t])
  return o
 def domv(b,m):
- p=b[m[0]];b[m[0]]=0;v=[]
+ b=b[:];p=b[m[0]];b[m[0]]=0
  for a,c in zip(m,m[1:]):
-  if abs(F[c]-F[a])==2:
-   q=(K[a]+K[c])//2*4+((F[a]+F[c])//2)//2;v.append((q,b[q]));b[q]=0
- k=p*2 if(p==1 and K[m[-1]]==7)or(p==-1 and K[m[-1]]==0)else p;b[m[-1]]=k
- return m[0],m[-1],p,v
-def unmv(b,z):
- s,e,p,v=z;b[e]=0;b[s]=p
- for q,x in v:b[q]=x
-def ev(b,sd):
- s=0
- for i,p in enumerate(b):
-  if p==1:s+=100+PB[i]
-  elif p==-1:s-=100+PB[31-i]
-  elif p==2:s+=300+KB[i]
-  elif p==-2:s-=300+KB[31-i]
- return s*sd+4
-ND=[0];CAP=25000;INF=10**9;TT={};KI={}
-def sr(b,sd,d,a,be):
- ND[0]+=1
- if ND[0]>CAP:raise ValueError
- ms=moves(b,sd)
- if not ms:return-99999
- a0=a;e=0
- if d<=0:
-  ms=[m for m in ms if abs(F[m[1]]-F[m[0]])==2]
-  if not ms:return ev(b,sd)
- else:
-  k=(tuple(b),sd);e=TT.get(k)
-  if e and e[0]>=d:
-   if e[2]==0:return e[1]
-   if e[2]==1 and e[1]>=be:return e[1]
-   if e[2]==2 and e[1]<=a:return e[1]
- ms.sort(key=lambda m:(-len(m),-((K[m[-1]]==7)or(K[m[-1]]==0))))
- if d>0:
-  k2=KI.get(d)
-  if k2 and k2 in ms:ms.remove(k2);ms.insert(0,k2)
- if e and e[3]in ms:ms.remove(e[3]);ms.insert(0,e[3])
- v=-INF;bm=ms[0]
- for m in ms:
-  z=domv(b,m);x=-sr(b,-sd,d-1,-be,-a);unmv(b,z)
-  if x>v:v=x;bm=m
-  if v>a:a=v
-  if a>=be:
-   if d>0 and len(m)==2:KI[d]=m
-   break
- if d>0:
-  TT[k]=(d,v,2 if v<=a0 else 1 if v>=be else 0,bm)
-  if len(TT)>150000:TT.clear()
- return v
-def sq(n):return(int(n[1])-1)*4+(ord(n[0])-97)//2
-def parse(m):return[sq(m[i:i+2])for i in range(0,len(m),2)]
-def name(s):return chr(97+F[s])+str(K[s]+1)
-def root(b,sd,legal):
- ms=[parse(m)for m in legal]
- if len(ms)==1:return legal[0]
- ms.sort(key=lambda m:(-len(m),-((K[m[-1]]==7)or(K[m[-1]]==0))))
- bm=ms[0]
- for d in(2,4,6,8,10):
-  if d==10 and ND[0]>12000:break
-  ND[0]=0;dv=-INF;dm=bm
-  try:
-   for m in ms:
-    z=domv(b,m);x=-sr(b,-sd,d-1,-INF,INF);unmv(b,z)
-    if x>dv:dv=x;dm=m
-  except ValueError:break
-  bm=dm;ms.remove(bm);ms.insert(0,bm)
- return ''.join(name(s)for s in bm)
-def board(pos):
- q=pos.split();b=[(0,1,2,-1,-2)['.bBwW'.index(c)]for c in q[0]]
+  if abs(K[c]-K[a])==2:b[(a+c)//2]=0
+  b[c]=p;b[a]=0
+ if p==1 and K[m[-1]]==7:b[m[-1]]=2
+ if p==-1 and K[m[-1]]==0:b[m[-1]]=-2
+ return b
+def nm(s):return chr(97+F[s])+str(K[s]+1)
+def board(p):
+ q=p.split();b=[(0,1,2,-1,-2)['.bBwW'.index(c)]for c in q[0]]
  return b,1 if q[1]=='b' else -1
+def ev(b):
+ t=0
+ for s in range(32):
+  p=b[s]
+  if p==1:t+=100+6*K[s]+(3 if F[s] in(3,4)else 0)+(10 if K[s]==0 else 0)
+  elif p==-1:t-=100+6*(7-K[s])+(3 if F[s] in(3,4)else 0)+(10 if K[s]==7 else 0)
+  elif p==2:t+=300+(4 if 2<=F[s]<=5 and 2<=K[s]<=5 else 0)
+  elif p==-2:t-=300+(4 if 2<=F[s]<=5 and 2<=K[s]<=5 else 0)
+ return t
+T={};KL={};ND=[0];CAP=25000
+class AB(Exception):pass
+def srch(b,sd,d,al,be):
+ ND[0]+=1
+ if ND[0]>CAP:raise AB
+ ms=moves(b,sd)
+ if not ms:return -9999
+ if d<=0:
+  v=sd*ev(b)
+  cs=[m for m in ms if abs(K[m[1]]-K[m[0]])==2]
+  if not cs:return v
+  if v>=be:return v
+  if v>al:al=v
+  for m in cs:
+   x=-srch(domv(b,m),-sd,d-1,-be,-al)
+   if x>al:al=x
+   if al>=be:return al
+  return al
+ key=(tuple(b),sd,d);e=T.get(key)
+ if e:
+  s,f,mv=e
+  if f==0:return s
+  if f==1 and s>=be:return s
+  if f==2 and s<=al:return s
+ else:mv=None
+ kl=KL.get(d,())
+ def sc(m):
+  if m==mv:return 9000
+  if abs(K[m[1]]-K[m[0]])==2:return 1000+abs(b[(m[0]+m[1])//2])*100
+  if m in kl:return 500
+  return 0
+ ms.sort(key=sc,reverse=True)
+ best=-99999;bm=None;fl=2
+ for m in ms:
+  x=-srch(domv(b,m),-sd,d-1,-be,-al)
+  if x>best:best=x;bm=m
+  if best>al:al=best
+  if al>=be:fl=1;break
+ if fl==1 and bm:
+  kl=KL.get(d,[])
+  if bm not in kl:KL[d]=[bm]+kl[:1]
+ T[key]=(best,fl,bm)
+ return best
+def root(b,sd):
+ T.clear();KL.clear()
+ ms=moves(b,sd)
+ if len(ms)==1:return ''.join(nm(s)for s in ms[0])
+ best=ms[0]
+ for d in range(1,11):
+  ND[0]=0;bb=best
+  try:
+   al=-99999;be=99999
+   om=[best]+[m for m in ms if m!=best]
+   om.sort(key=lambda m:0 if m==best else(1 if abs(K[m[1]]-K[m[0]])==2 else 2))
+   for m in om:
+    x=-srch(domv(b,m),-sd,d-1,-be,-al)
+    if x>al:al=x;bb=m
+    if al>=be:break
+   best=bb
+  except AB:break
+ return ''.join(nm(s)for s in best)
 def main():
  while True:
   g=post('/game',{})
   if g.get('status')=='done':return
   while g.get('status')=='your_move':
    try:
-    b,sd=board(g['position']);mv=root(b,sd,g['legal_moves'])
+    b,sd=board(g['position']);mv=root(b,sd)
+    if mv not in g['legal_moves']:mv=g['legal_moves'][0]
    except Exception:mv=g['legal_moves'][0]
    try:g=post('/move',{'game':g['game'],'move':mv})
    except Exception:
