@@ -33,10 +33,11 @@ def moves(b,sd):
    for t,j in N[s]:
     if t>=0 and not b[t] and(abs(p)>1 or(K[t]-K[s])*sd>0):o.append([s,t])
  return o
+def jp(a,c):return ((K[a]+K[c])//2)*4+((F[a]+F[c])//2)//2
 def domv(b,m):
  b=b[:];p=b[m[0]];b[m[0]]=0
  for a,c in zip(m,m[1:]):
-  if abs(K[c]-K[a])==2:b[(a+c)//2]=0
+  if abs(K[c]-K[a])==2:b[jp(a,c)]=0
   b[c]=p;b[a]=0
  if p==1 and K[m[-1]]==7:b[m[-1]]=2
  if p==-1 and K[m[-1]]==0:b[m[-1]]=-2
@@ -82,7 +83,7 @@ def srch(b,sd,d,al,be):
  kl=KL.get(d,())
  def sc(m):
   if m==mv:return 9000
-  if abs(K[m[1]]-K[m[0]])==2:return 1000+abs(b[(m[0]+m[1])//2])*100
+  if abs(K[m[1]]-K[m[0]])==2:return 1000+abs(b[jp(m[0],m[1])])*100
   if m in kl:return 500
   return 0
  ms.sort(key=sc,reverse=True)
