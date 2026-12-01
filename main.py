@@ -53,7 +53,7 @@ def ev(b,sd):
   elif p==2:s+=300+KB[i]
   elif p==-2:s-=300+KB[31-i]
  return s*sd+4
-ND=[0];CAP=25000;INF=10**9;TT={}
+ND=[0];CAP=25000;INF=10**9;TT={};KI={}
 def sr(b,sd,d,a,be):
  ND[0]+=1
  if ND[0]>CAP:raise ValueError
@@ -70,13 +70,18 @@ def sr(b,sd,d,a,be):
    if e[2]==1 and e[1]>=be:return e[1]
    if e[2]==2 and e[1]<=a:return e[1]
  ms.sort(key=lambda m:(-len(m),-((K[m[-1]]==7)or(K[m[-1]]==0))))
+ if d>0:
+  k2=KI.get(d)
+  if k2 and k2 in ms:ms.remove(k2);ms.insert(0,k2)
  if e and e[3]in ms:ms.remove(e[3]);ms.insert(0,e[3])
  v=-INF;bm=ms[0]
  for m in ms:
   z=domv(b,m);x=-sr(b,-sd,d-1,-be,-a);unmv(b,z)
   if x>v:v=x;bm=m
   if v>a:a=v
-  if a>=be:break
+  if a>=be:
+   if d>0 and len(m)==2:KI[d]=m
+   break
  if d>0:
   TT[k]=(d,v,2 if v<=a0 else 1 if v>=be else 0,bm)
   if len(TT)>150000:TT.clear()
