@@ -18,7 +18,7 @@ KB=tuple(4 if 2<=F[s]<=5 and 2<=K[s]<=5 else 0 for s in range(32))
 def cap(b,sd,s,pa,o):
  c=0
  for t,j in N[s]:
-  if j>=0 and b[t]*sd<0 and not b[j]:
+  if j>=0 and b[t]*sd<0 and not b[j] and(abs(b[s])>1 or(K[j]-K[s])*sd>0):
    p=b[s];v=b[t];b[s]=0;b[t]=0;b[j]=p
    if(sd>0 and K[j]==7)or(sd<0 and K[j]==0):o.append(pa+[j])
    elif not cap(b,sd,j,pa+[j],o):o.append(pa+[j])
