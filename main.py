@@ -102,9 +102,9 @@ def root(b,sd):
  T.clear();KL.clear()
  ms=moves(b,sd)
  if len(ms)==1:return ''.join(nm(s)for s in ms[0])
- best=ms[0]
+ best=ms[0];ND[0]=0
  for d in range(1,11):
-  ND[0]=0;bb=best
+  bb=best
   try:
    al=-99999;be=99999
    om=[best]+[m for m in ms if m!=best]
